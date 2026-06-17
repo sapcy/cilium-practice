@@ -1,0 +1,20 @@
+# cp terraform.tfvars.example terraform.tfvars
+
+aws_region   = "ap-northeast-2"
+cluster_name = "flannel-k8s"
+owner        = "your-name"
+
+vpc_cidr           = "10.0.0.0/16"
+public_subnet_cidr = "10.0.1.0/24"
+pod_network_cidr   = "10.244.0.0/16"
+
+allowed_ssh_cidr = ["1.2.3.4/32"]   # 자신의 공인 IP
+
+ssh_public_key = "ssh-ed25519 AAAA..."   # 또는 key_pair_name 사용
+
+control_plane_instance_type = "t3a.large"
+worker_instance_type        = "t3a.large"
+worker_count                = 1   # CP+worker 2노드 (기본). 3-7·Practice2(ESP) 실습용
+kubernetes_version          = "1.30"
+
+ssm_join_command_path = "/cks-flannel/kubeadm/join-command"

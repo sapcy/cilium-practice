@@ -1,0 +1,63 @@
+# ============================================================
+# terraform.tfvars.example
+# 이 파일을 복사하여 terraform.tfvars로 사용하세요.
+#   cp terraform.tfvars.example terraform.tfvars
+# ============================================================
+
+# ── 기본 설정 ─────────────────────────────────────────────
+aws_region   = "ap-northeast-2"
+cluster_name = "cilium-k8s"
+owner        = "your-name"   # 변경 필요
+
+# ── 네트워크 ──────────────────────────────────────────────
+vpc_cidr           = "10.0.0.0/16"
+public_subnet_cidr = "10.0.1.0/24"
+availability_zone  = ""             # 비워두면 리전 첫 번째 AZ 자동 선택
+pod_network_cidr   = "10.244.0.0/16"
+
+# ── 보안 ──────────────────────────────────────────────────
+# 반드시 자신의 공인 IP/32 또는 특정 CIDR로 제한할 것
+# 절대 0.0.0.0/0 사용 금지
+allowed_ssh_cidr = ["1.2.3.4/32"]   # ← 자신의 공인 IP로 변경 (SSH 22, API 6443, Hubble UI 포트)
+
+# ── SSH Key ───────────────────────────────────────────────
+# 방법 A: 공개키 내용을 직접 입력 (새 Key Pair 생성)
+ssh_public_key = "ssh-rsa AAAA..."   # ← 자신의 공개키로 변경
+
+# 방법 B: 기존 AWS Key Pair 이름 사용 (ssh_public_key는 비워둘 것)
+# key_pair_name = "my-existing-key"
+
+# ── EC2 인스턴스 ───────────────────────────────────────────
+control_plane_instance_type = "t3a.large"
+worker_instance_type        = "t3a.large"
+worker_count                = 1   # CP+worker 2노드 (기본). bootstrap이 CP taint 제거 + starwars nodeAffinity로 노드 분리
+root_volume_size            = 30
+root_volume_type            = "gp3"
+enable_ebs_encryption       = true
+enable_spot                 = false   # true: Spot, false: On-Demand
+
+# ── Kubernetes ────────────────────────────────────────────
+kubernetes_version = "1.30"
+
+# control-plane user_data (ec2.tf join 순서):
+#   user_data_control_plane.sh.tpl  (Cilium+Hubble CLI/port-forward 포함)
+#   → practice1_cilium_network_policy.sh.tpl
+#   → practice2_cilium_transparent_encryption.sh.tpl (worker_count>=2 권장)
+#   → practice3_cilium_ebpf_networking.sh.tpl
+
+# ── Cilium ────────────────────────────────────────────────
+cilium_cli_version     = "v0.16.24"
+cilium_version         = "1.16.5"
+enable_hubble          = true
+hubble_ui_port         = 12000   # Mac 브라우저·SG 인바운드·port-forward 로컬 포트 (세 값 동일)
+hubble_relay_port      = 4245    # hubble CLI (localhost, SG 불필요)
+hubble_ui_target_port  = 8081    # hubble-ui Pod 포트 (cilium hubble ui 와 동일)
+hubble_relay_svc_port  = 80      # hubble-relay Service 포트
+enable_cilium_l7_proxy = true
+kube_proxy_replacement = true    # 기본: Cilium이 Service LB 담당
+
+# ── IAM ───────────────────────────────────────────────────
+enable_ssm_managed_instance = false  # true로 변경하면 SSM Session Manager 접속 가능
+
+# ── SSM ───────────────────────────────────────────────────
+ssm_join_command_path = "/cilium-k8s/kubeadm/join-command"
